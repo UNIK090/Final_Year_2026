@@ -43,7 +43,7 @@ const Predict = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API}/predict`, {
+      const response = await axios.post(`${API}/predict/advanced`, {
         disease_type: 'diabetes',
         parameters: {
           glucose: parseFloat(diabetesForm.glucose),
@@ -67,7 +67,7 @@ const Predict = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API}/predict`, {
+      const response = await axios.post(`${API}/predict/advanced`, {
         disease_type: 'heart',
         parameters: {
           age: parseFloat(heartForm.age),
@@ -91,7 +91,7 @@ const Predict = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post(`${API}/predict`, {
+      const response = await axios.post(`${API}/predict/advanced`, {
         disease_type: 'parkinson',
         parameters: {
           age: parseFloat(parkinsonForm.age),

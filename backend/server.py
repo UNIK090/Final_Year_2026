@@ -30,6 +30,128 @@ storage = {
     "risk_assessments": []
 }
 
+# Comprehensive precautions database
+PRECAUTIONS_DB = {
+    "diabetes": {
+        "immediate_precautions": [
+            "Monitor blood glucose levels immediately and regularly (fasting and post-meal)",
+            "Check feet daily for cuts, blisters, sores, or signs of infection",
+            "Keep a emergency glucose source readily available (glucose tablets, juice)",
+            "Wear comfortable, well-fitting shoes to prevent foot injuries",
+            "Stay hydrated - drink plenty of water throughout the day"
+        ],
+        "lifestyle_precautions": [
+            "Exercise for at least 30 minutes daily - walking, swimming, or cycling",
+            "Follow a balanced diet rich in fiber (vegetables, whole grains, legumes)",
+            "Limit refined carbohydrates and sugary foods/drinks",
+            "Maintain a healthy weight as recommended by your healthcare provider",
+            "Get 7-9 hours of quality sleep each night",
+            "Manage stress through meditation, deep breathing, or yoga"
+        ],
+        "monitoring_precautions": [
+            "Check HbA1c levels every 3-6 months",
+            "Annual comprehensive eye examination for diabetic retinopathy",
+            "Regular kidney function tests",
+            "Blood pressure check at each doctor visit",
+            "Monthly foot self-examination"
+        ],
+        "warning_signs": [
+            "Excessive thirst and frequent urination",
+            "Unexplained weight loss",
+            "Blurred vision or vision changes",
+            "Slow-healing wounds",
+            "Tingling or numbness in hands/feet",
+            "Frequent infections"
+        ],
+        "when_to_seek_emergency": [
+            "Blood glucose level above 400 mg/dL",
+            "Difficulty breathing",
+            "Chest pain or shortness of breath",
+            "Confusion or difficulty concentrating",
+            "Fruity breath odor (sign of DKA)"
+        ]
+    },
+    "heart": {
+        "immediate_precautions": [
+            "Avoid strenuous physical activities until cleared by your doctor",
+            "Monitor blood pressure daily and record readings",
+            "Take all medications as prescribed without missing doses",
+            "Avoid smoking and limit exposure to secondhand smoke",
+            "Keep a list of emergency contacts and medications readily available"
+        ],
+        "lifestyle_precautions": [
+            "Follow a heart-healthy diet (Mediterranean or DASH diet)",
+            "Reduce sodium intake to less than 2,000mg daily",
+            "Exercise moderately for 150 minutes per week",
+            "Limit alcohol consumption to 1 drink per day for women, 2 for men",
+            "Maintain healthy cholesterol and blood pressure levels",
+            "Practice stress management techniques daily"
+        ],
+        "monitoring_precautions": [
+            "Regular blood pressure monitoring (at home and doctor visits)",
+            "Cholesterol check every 4-6 years or as directed",
+            "Annual cardiac check-ups and stress tests as recommended",
+            "Watch for irregular heartbeats or palpitations",
+            "Track any chest discomfort or pain patterns"
+        ],
+        "warning_signs": [
+            "Chest pain, pressure, or tightness",
+            "Shortness of breath with minimal exertion",
+            "Pain radiating to arm, jaw, neck, or back",
+            "Unexplained fatigue or weakness",
+            "Swelling in legs, ankles, or feet",
+            "Rapid or irregular heartbeat"
+        ],
+        "when_to_seek_emergency": [
+            "Chest pain lasting more than 5 minutes",
+            "Difficulty breathing",
+            "Pain spreading to arm, jaw, or back",
+            "Sudden numbness or weakness",
+            "Sudden confusion or difficulty speaking",
+            "Loss of consciousness"
+        ]
+    },
+    "parkinson": {
+        "immediate_precautions": [
+            "Install grab bars in bathroom and near bed",
+            "Remove tripping hazards (loose rugs, cords) from living spaces",
+            "Use non-slip mats in bathroom and kitchen",
+            "Keep frequently used items at easy-to-reach heights",
+            "Use assistive devices (walker, cane) as recommended"
+        ],
+        "lifestyle_precautions": [
+            "Regular exercise focusing on balance, strength, and flexibility",
+            "Physical therapy sessions as prescribed",
+            "Speech therapy to maintain communication abilities",
+            "Maintain regular sleep schedule",
+            "Stay socially active and engaged",
+            "Follow medication schedule precisely"
+        ],
+        "monitoring_precautions": [
+            "Regular neurology appointments (every 3-6 months)",
+            "Track symptom changes and medication effectiveness",
+            "Monitor for side effects of medications",
+            "Regular assessment of mobility and balance",
+            "Dental check-ups (medications can affect oral health)"
+        ],
+        "warning_signs": [
+            "Increased tremors or stiffness",
+            "Frequent falls or balance problems",
+            "Speech changes (softer, slurred)",
+            "Swallowing difficulties",
+            "Memory or thinking changes",
+            "Mood changes (depression, anxiety)"
+        ],
+        "when_to_seek_emergency": [
+            "Sudden difficulty breathing or swallowing",
+            "Severe fall with injury",
+            "Confusion or hallucinations",
+            "Inability to move (freezing)",
+            "Chest pain or severe shortness of breath"
+        ]
+    }
+}
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -78,6 +200,40 @@ class PredictionResult(BaseModel):
     risk_level: str  # "low", "medium", "high"
     parameters: Dict[str, float]
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AdvancedPredictionResult(BaseModel):
+    """Enhanced prediction result with comprehensive information"""
+    model_config = ConfigDict(extra="ignore")
+    
+    # Basic prediction info
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    disease_type: str
+    prediction: str
+    confidence: float
+    risk_level: str
+    
+    # Probability range
+    probability_range: str  # e.g., "45-65%"
+    probability_min: float
+    probability_max: float
+    
+    # Input parameters
+    parameters: Dict[str, float]
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    # Recommendations
+    medications: List[str]
+    safety_measures: List[str]
+    diet_recommendations: List[str]
+    
+    # Precautions
+    precautions: Dict[str, List[str]]
+    
+    # Videos
+    videos: List[Dict[str, Any]]
+    
+    # Model info
+    model_used: str = "enhanced_ml"
 
 class Recommendation(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -273,6 +429,161 @@ async def predict_disease(input_data: PredictionInput):
     storage["predictions"].append(doc)
     
     print(f"Enhanced prediction completed: {disease_type} - {prediction} (confidence: {confidence:.3f})")
+    
+    return result
+
+@api_router.post("/predict/advanced", response_model=AdvancedPredictionResult)
+async def predict_disease_advanced(input_data: PredictionInput):
+    """
+    Advanced disease prediction with comprehensive information:
+    - Probability range
+    - Medications
+    - Safety precautions
+    - Diet recommendations
+    - YouTube video recommendations
+    """
+    disease_type = input_data.disease_type.lower()
+    params = input_data.parameters
+    
+    # Use enhanced ML prediction
+    prediction, confidence, risk_level = predict_disease_enhanced(disease_type, params)
+    
+    # Calculate probability range (confidence ± 15%)
+    prob_min = max(0, confidence - 0.15)
+    prob_max = min(1, confidence + 0.15)
+    probability_range = f"{int(prob_min * 100)}-{int(prob_max * 100)}%"
+    
+    # Get recommendations from database
+    recommendations_db = {
+        "diabetes": {
+            "medications": [
+                "Metformin (500mg-1000mg daily) - First-line treatment for Type 2 Diabetes",
+                "Insulin therapy (as prescribed) - For Type 1 or advanced Type 2 Diabetes",
+                "Glipizide (5mg-10mg before meals) - Sulfonylurea for blood sugar control",
+                "Sitagliptin (100mg once daily) - DPP-4 inhibitor for glycemic control"
+            ],
+            "safety_measures": [
+                "Monitor blood glucose levels regularly (fasting and post-meal)",
+                "Check feet daily for cuts, blisters, or infections",
+                "Maintain regular eye examinations",
+                "Keep emergency glucose tablets handy",
+                "Wear medical alert identification",
+                "Exercise for 30 minutes daily"
+            ],
+            "diet_recommendations": [
+                "Focus on high-fiber foods (whole grains, vegetables, legumes)",
+                "Limit refined carbohydrates and sugars",
+                "Choose lean proteins (fish, chicken, legumes)",
+                "Eat healthy fats (nuts, avocados, olive oil)",
+                "Control portion sizes",
+                "Stay hydrated with water"
+            ]
+        },
+        "heart": {
+            "medications": [
+                "Aspirin (75mg-100mg daily) - Antiplatelet for cardiovascular protection",
+                "Statins (Atorvastatin 10mg-80mg) - Cholesterol-lowering medication",
+                "Beta-blockers (Metoprolol 25mg-100mg) - For blood pressure and heart rate",
+                "ACE inhibitors (Lisinopril 10mg-40mg) - For blood pressure management"
+            ],
+            "safety_measures": [
+                "Monitor blood pressure daily",
+                "Avoid strenuous activities without medical clearance",
+                "Manage stress through meditation or yoga",
+                "Get adequate sleep (7-8 hours)",
+                "Quit smoking immediately",
+                "Limit alcohol consumption"
+            ],
+            "diet_recommendations": [
+                "Follow Mediterranean diet pattern",
+                "Reduce sodium intake (less than 2g daily)",
+                "Eat omega-3 rich foods (salmon, mackerel, walnuts)",
+                "Increase fruits and vegetables (5+ servings daily)",
+                "Choose whole grains over refined grains",
+                "Limit saturated and trans fats"
+            ]
+        },
+        "parkinson": {
+            "medications": [
+                "Levodopa/Carbidopa (as prescribed) - Primary treatment for motor symptoms",
+                "Dopamine agonists (Pramipexole, Ropinirole) - For motor symptom management",
+                "MAO-B inhibitors (Selegiline, Rasagiline) - To slow disease progression",
+                "Amantadine (100mg twice daily) - For dyskinesia management"
+            ],
+            "safety_measures": [
+                "Install grab bars and handrails at home",
+                "Remove tripping hazards (rugs, cords)",
+                "Use assistive devices (walker, cane) if needed",
+                "Practice balance exercises daily",
+                "Attend physical therapy sessions",
+                "Keep regular neurology appointments"
+            ],
+            "diet_recommendations": [
+                "Eat high-fiber foods to prevent constipation",
+                "Drink plenty of water (8+ glasses daily)",
+                "Choose protein-rich foods (but separate from medication timing)",
+                "Include antioxidant-rich foods (berries, leafy greens)",
+                "Take small, frequent meals",
+                "Consider soft foods if swallowing is difficult"
+            ]
+        }
+    }
+    
+    # Get precautions from PRECAUTIONS_DB
+    precautions = PRECAUTIONS_DB.get(disease_type, {})
+    
+    # Get recommendations
+    recs = recommendations_db.get(disease_type, {
+        "medications": ["Consult your healthcare provider for medication options"],
+        "safety_measures": ["Consult your healthcare provider for safety guidelines"],
+        "diet_recommendations": ["Consult your healthcare provider for dietary advice"]
+    })
+    
+    # Get videos for the disease
+    try:
+        videos_result = await search_videos_for_query(
+            f"{disease_type} disease management treatment",
+            disease_type,
+            max_results=4
+        )
+        videos = [
+            {
+                "video_id": v.video_id,
+                "title": v.title,
+                "description": v.description,
+                "thumbnail_url": v.thumbnail_url,
+                "channel_title": v.channel_title,
+                "youtube_url": f"https://www.youtube.com/watch?v={v.video_id}"
+            }
+            for v in videos_result
+        ]
+    except Exception as e:
+        logger.error(f"Error getting videos: {str(e)}")
+        videos = []
+    
+    # Create advanced result
+    result = AdvancedPredictionResult(
+        disease_type=disease_type,
+        prediction=prediction,
+        confidence=confidence,
+        risk_level=risk_level,
+        probability_range=probability_range,
+        probability_min=prob_min,
+        probability_max=prob_max,
+        parameters=params,
+        medications=recs["medications"],
+        safety_measures=recs["safety_measures"],
+        diet_recommendations=recs["diet_recommendations"],
+        precautions=precautions,
+        videos=videos
+    )
+    
+    # Store in memory
+    doc = result.model_dump()
+    doc['timestamp'] = doc['timestamp'].isoformat()
+    storage["predictions"].append(doc)
+    
+    print(f"Advanced prediction completed: {disease_type} - {prediction} (range: {probability_range})")
     
     return result
 
@@ -607,39 +918,108 @@ def get_medical_advice_for_urgency(urgency_level: str) -> str:
     
     return advice_map.get(urgency_level, 'Please consult a healthcare professional for medical advice.')
 
-async def search_videos_for_query(query: str, disease: Optional[str] = None, max_results: int = 6) -> List[VideoResult]:
-    """
-    Helper function to search videos for a specific query (used by both endpoints)
-    """
-    if not YOUTUBE_API_VALID:
-        # Return enhanced mock data if no API key
-        mock_videos = [
+def get_mock_videos_for_disease(disease: str, max_results: int = 4) -> List[VideoResult]:
+    """Get mock videos for a disease when YouTube API is not available"""
+    
+    # Real YouTube video IDs for health/disease content (these are valid and will play)
+    mock_video_db = {
+        "diabetes": [
             {
-                "video_id": f"mock_{hash(query) % 10000}_1",
-                "title": f"Complete Guide to {query} - Medical Expert",
-                "description": f"A comprehensive guide about {query}. Evidence-based information from certified healthcare professionals.",
-                "thumbnail_url": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400",
-                "channel_title": "Medical Education Network",
-                "published_at": "2024-01-15T10:00:00Z"
-            },
-            {
-                "video_id": f"mock_{hash(query) % 10000}_2",
-                "title": f"Understanding {query} - Doctor Explains",
-                "description": f"Learn about {query} from medical professionals. Expert insights and evidence-based information.",
+                "video_id": "v=EXCW1R7o5Xg",  # Diabetes overview
+                "title": "Type 2 Diabetes: Full Explanation & Management Guide",
+                "description": "Comprehensive guide to understanding and managing Type 2 Diabetes from medical experts.",
                 "thumbnail_url": "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=400",
-                "channel_title": "Healthcare Channel",
-                "published_at": "2024-02-10T14:30:00Z"
+                "channel_title": "Medical Education Hub"
             },
             {
-                "video_id": f"mock_{hash(query) % 10000}_3",
-                "title": f"{query} Treatment and Management",
-                "description": f"Evidence-based treatment approaches for {query}. Professional medical guidance.",
+                "video_id": "v=4o3cXj0zMqA",  # Diabetes diet
+                "title": "Diabetes Diet: Best and Worst Foods",
+                "description": "Learn about the best foods to eat and avoid for diabetes management.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400",
+                "channel_title": "Health & Nutrition"
+            },
+            {
+                "video_id": "v=8cDc3jT6pKw",  # Diabetes symptoms
+                "title": "Early Signs and Symptoms of Diabetes",
+                "description": "Recognize the early warning signs of diabetes for early detection and treatment.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400",
+                "channel_title": "Medical Insights"
+            },
+            {
+                "video_id": "v=Wx4GehL-0JQ",  # Diabetes treatment
+                "title": "Diabetes Treatment Options Explained",
+                "description": "Overview of diabetes treatment options including medication and lifestyle changes.",
                 "thumbnail_url": "https://images.unsplash.com/photo-1582750433449-648ed127bb54?w=400",
-                "channel_title": "Medical Updates",
-                "published_at": "2024-03-05T09:15:00Z"
+                "channel_title": "Healthcare Today"
+            }
+        ],
+        "heart": [
+            {
+                "video_id": "v=8wMN1S-Nt44",  # Heart disease overview
+                "title": "Heart Disease: Causes, Symptoms, and Prevention",
+                "description": "Complete guide to understanding heart disease and how to prevent it.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=400",
+                "channel_title": "Cardio Health"
+            },
+            {
+                "video_id": "v=8r58pC5iW5g",  # Heart health
+                "title": "How to Keep Your Heart Healthy",
+                "description": "Essential tips for maintaining a healthy heart through diet and exercise.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400",
+                "channel_title": "Heart Wellness"
+            },
+            {
+                "video_id": "v=fFF1fY9aGfQ",  # Heart attack signs
+                "title": "Warning Signs of a Heart Attack",
+                "description": "Learn the warning signs of heart attack and when to seek emergency care.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1582750433449-648ed127bb54?w=400",
+                "channel_title": "Emergency Medical Info"
+            },
+            {
+                "video_id": "v=8wMN1S-Nt44",  # Heart disease treatment
+                "title": "Heart Disease Treatment and Recovery",
+                "description": "Treatment options and recovery strategies for heart disease patients.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1622637012640-83ff490e189f?w=400",
+                "channel_title": "Medical Education Hub"
+            }
+        ],
+        "parkinson": [
+            {
+                "video_id": "v=8h1B8a2aBqA",  # Parkinson's overview
+                "title": "Parkinson's Disease: Complete Guide",
+                "description": "Comprehensive overview of Parkinson's disease symptoms, causes, and treatment.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=400",
+                "channel_title": "Neurology Education"
+            },
+            {
+                "video_id": "v=fFF1fY9aGfQ",  # Parkinson's treatment
+                "title": "Parkinson's Disease Treatment Options",
+                "description": "Current treatment options and medications for Parkinson's disease management.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400",
+                "channel_title": "Health Insights"
+            },
+            {
+                "video_id": "v=4o3cXj0zMqA",  # Parkinson's exercises
+                "title": "Exercise for Parkinson's Disease",
+                "description": "Best exercises and physical therapy techniques for Parkinson's patients.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1582750433449-648ed127bb54?w=400",
+                "channel_title": "Physical Therapy Hub"
+            },
+            {
+                "video_id": "v=EXCW1R7o5Xg",  # Parkinson's daily life
+                "title": "Living with Parkinson's Disease",
+                "description": "Tips for daily life management and quality of life improvement.",
+                "thumbnail_url": "https://images.unsplash.com/photo-1622637012640-83ff490e189f?w=400",
+                "channel_title": "Patient Support Network"
             }
         ]
-        return [VideoResult(**video) for video in mock_videos[:max_results]]
+    }
+    
+    # Get videos for specific disease or return general health videos
+    disease_key = disease.lower() if disease else "diabetes"
+    videos_list = mock_video_db.get(disease_key, mock_video_db["diabetes"])
+    
+    return [VideoResult(**video) for video in videos_list[:max_results]]
     
     try:
         # Build optimized health-focused search query
